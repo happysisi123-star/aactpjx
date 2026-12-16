@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 于爱｜头马即兴演讲抽题器</title>
+<style>
+:root{
+  --maroon:#772432; --maroon-dark:#501823; --navy:#004165;
+  --blue:#006094; --gold:#D6A84B; --cream:#FBF8F3;
+  --ink:#24232A; --muted:#77717A; --line:#E8DFD8;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(214,168,75,.20),transparent 34%),
+    radial-gradient(ellipse at 92% 16%,rgba(0,65,101,.14),transparent 32%),
+    linear-gradient(145deg,#F8F3ED 0%,#F1E9E3 48%,#F8F5F0 100%);
+}
+/* 页面外圈灵动氛围：缓慢漂浮的光斑 */
+.bg-float{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.28;animation:orbDrift var(--dur,18s) ease-in-out var(--delay,0s) infinite alternate}
+@keyframes orbDrift{from{transform:translate(0,0)}to{transform:translate(var(--dx,60px),var(--dy,-50px))}}
+.page{position:relative;z-index:1;max-width:1050px;margin:0 auto;padding:34px 22px 56px}
+.hero{
+  position:relative;overflow:hidden;border-radius:26px;padding:38px 34px 32px;
+  color:white;background:linear-gradient(120deg,var(--maroon-dark),var(--maroon) 58%,#91404B);
+  box-shadow:0 18px 45px rgba(80,24,35,.18);
+}
+.hero:after{content:"";position:absolute;width:310px;height:310px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-65px;top:-150px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+.kicker{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#F0D9A8;font-weight:700}
+h1{position:relative;font-size:clamp(34px,6vw,58px);letter-spacing:3px;margin:12px 0 7px;display:inline-block;background:linear-gradient(100deg,#fff 20%,#FCE6B4 42%,#fff 62%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:titleShine 5s linear infinite}
+@keyframes titleShine{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.subtitle{font-size:16px;color:#F5E9E5;letter-spacing:1px}
+.hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.pill{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.09);padding:7px 12px;border-radius:99px;font-size:12px}
+.layout{display:flex;flex-direction:column;gap:20px;margin-top:22px;align-items:stretch}
+.left-guide,.right-stack{min-width:0;width:100%}
+.guide-panel{background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.8);border-radius:22px;padding:21px;box-shadow:0 8px 28px rgba(57,38,35,.06)}
+.guide-panel h2{margin:0 0 8px;font-size:19px;color:var(--navy)}
+.guide-panel p{margin:0;color:var(--muted);font-size:13px;line-height:1.75}
+.guide-chip{display:inline-block;background:#F4E8E5;color:var(--maroon);font-size:11px;font-weight:700;padding:5px 9px;border-radius:99px;margin-bottom:10px}
+.structure{display:grid;gap:10px;margin-top:13px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:10px;border-radius:13px;background:#F8F5F1}
+.step-no{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:white;font-weight:700;font-size:13px}
+.step strong{display:block;color:var(--maroon-dark);font-size:13px;margin:1px 0 3px}
+.step span{display:block;color:#716A68;font-size:12px;line-height:1.6}
+.formula{margin-top:12px;padding:11px 12px;border-left:3px solid var(--gold);background:#FFFAF0;border-radius:0 10px 10px 0;font-size:12px;line-height:1.7;color:#5D5144}
+.guanyin-figure{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,#FFFCF6,#FBF5EE);padding:8px 8px 10px}
+.guanyin-figure svg{display:block;width:100%;height:auto}
+.guanyin-caption{text-align:center;font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:.5px}
+
+.panel{background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.8);border-radius:22px;padding:24px;box-shadow:0 8px 28px rgba(57,38,35,.07)}
+.panel h2{margin:0 0 7px;font-size:20px;color:var(--navy)}
+.desc{margin:0 0 18px;color:var(--muted);font-size:13px;line-height:1.7}
+button{font:inherit;cursor:pointer;transition:.18s ease}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.primary{background:var(--maroon);color:white;border:0;border-radius:13px;padding:14px 18px;font-weight:700;box-shadow:0 6px 15px rgba(119,36,50,.2)}
+.primary:hover{background:var(--maroon-dark);transform:translateY(-1px)}
+.secondary{background:white;color:var(--navy);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600}
+.secondary:hover{border-color:var(--gold);background:#FFFCF5}
+.drawrow{display:flex;gap:10px;flex-wrap:wrap}
+.drawrow .primary{flex:1;min-width:190px}
+.number-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:16px}
+.num{padding:10px 4px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--navy);font-weight:700}
+.num:hover,.num.active{background:var(--navy);color:white;border-color:var(--navy)}
+.num:hover{transform:translateY(-3px) rotate(-4deg);box-shadow:0 7px 14px rgba(0,65,101,.2)}
+.num{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.num.active{animation:numPop .4s cubic-bezier(.2,1.5,.4,1)}
+@keyframes numPop{0%{transform:scale(.7) rotate(-10deg)}60%{transform:scale(1.16) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+.num.used:not(.active){background:#F4EAE8;color:#9A777B}
+.result{margin-top:20px;border-radius:17px;background:linear-gradient(135deg,var(--card-a,#FCF8F1),var(--card-b,#F7F0E8));border:1px solid var(--card-line,#E9DCCB);padding:20px}
+.result.rolling{position:relative;overflow:hidden;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-color:var(--gold);background:radial-gradient(circle at 50% 35%,#FFFDF8,#F7EDE5 75%);box-shadow:0 0 0 3px rgba(214,168,75,.16),0 12px 28px rgba(119,36,50,.10);animation:cardPulse .45s ease-in-out infinite alternate}
+.rolling-stage{position:relative;width:100%;min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;isolation:isolate}
+.rolling-orbit{position:absolute;width:142px;height:142px;border:2px dashed rgba(214,168,75,.55);border-radius:50%;animation:orbitSpin 5s linear infinite;z-index:-1}
+.rolling-orbit:before,.rolling-orbit:after{content:"✦";position:absolute;color:var(--gold);font-size:20px;background:#FBF5EA}
+.rolling-orbit:before{top:7px;left:14px}.rolling-orbit:after{right:9px;bottom:17px}
+.gift-box{font-size:46px;line-height:1.2;filter:drop-shadow(0 7px 5px rgba(119,36,50,.15));animation:giftBounce .75s ease-in-out infinite alternate}
+.rolling-word{font-size:clamp(24px,4.6vw,38px);font-weight:800;letter-spacing:2px;line-height:1.35;margin:8px 0 2px;max-width:100%;word-break:break-all;animation:wordPop .3s cubic-bezier(.2,1.5,.4,1)}
+.rolling-word .emoji{margin-right:6px}
+.rolling-word.tone-0{color:#8C5A3C}
+.rolling-word.tone-1{color:#B23A63}
+.rolling-word.tone-2{color:#3A7D6C}
+.rolling-word.tone-3{color:#B07D2A}
+.rolling-word.tone-4{color:var(--navy)}
+.rolling-word.tone-5{color:#2E6E9E}
+.rolling-word.tone-6{color:var(--maroon)}
+.rolling-word.tone-7{color:#6C4E8C}
+.rolling-word.tone-8{color:#9C4A3C}
+@keyframes wordPop{0%{opacity:0;transform:scale(.45) rotate(-12deg) translateY(8px)}60%{opacity:1;transform:scale(1.12) rotate(4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+.rolling-bubble{position:absolute;padding:6px 11px;border-radius:99px;background:#fff;color:var(--maroon);font-size:12px;font-weight:800;box-shadow:0 4px 12px #6b3a3a16;animation:bubbleFloat 1.5s ease-in-out infinite alternate}
+.rolling-bubble.one{top:16px;left:8%;transform:rotate(-9deg)}
+.rolling-bubble.two{right:7%;top:43px;transform:rotate(8deg);animation-delay:.35s}
+.rolling-bubble.three{bottom:8px;left:18%;transform:rotate(5deg);animation-delay:.7s}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes giftBounce{from{transform:translateY(2px) rotate(-5deg)}to{transform:translateY(-9px) rotate(5deg)}}
+@keyframes bubbleFloat{from{translate:0 3px}to{translate:0 -7px}}
+@media(prefers-reduced-motion:reduce){.rolling-orbit,.gift-box,.rolling-bubble,.rolling-word{animation:none}}
+@keyframes cardPulse{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.008)}}
+.drawrow .primary.spinning{background:linear-gradient(110deg,#501823,#9A3A4A,#501823);background-size:220% 100%;animation:buttonGlow .7s linear infinite}
+@keyframes buttonGlow{to{background-position:220% 0}}
+.tag{display:inline-block;border-radius:99px;background:#F0E2C7;color:#74521C;padding:5px 10px;font-size:11px;font-weight:700}
+.result h3{font-size:clamp(20px,3vw,26px);line-height:1.55;margin:13px 0 17px;color:var(--maroon-dark)}
+.result h4{margin:0 0 9px;color:var(--navy);font-size:14px}
+.result ul{padding-left:20px;margin:0;line-height:1.8;font-size:14px}
+.source{border-top:1px solid #E8DCCF;margin-top:16px;padding-top:13px;font-size:13px;line-height:1.7}
+.source strong{color:var(--navy)}
+
+/* 每次揭晓随机切换的沉浸式场景 */
+.result{position:relative;overflow:hidden}
+.result > :not(.scene-deco){position:relative;z-index:1}
+.result[data-scene="fireworks"]{--card-a:#1b1e3a;--card-b:#3a2059;--card-line:#4a3a72;--detail:#CDBFDD;color:#F3ECF8}
+.result[data-scene="fireworks"] h3,.result[data-scene="fireworks"] h4,.result[data-scene="fireworks"] .source strong{color:#F7E9B8}
+.result[data-scene="fireworks"] .tag{background:#4a3a72;color:#F7E9B8}
+.result[data-scene="fireworks"] .source{border-top-color:#4a3a72}
+.result[data-scene="sea"]{--card-a:#EAF7FC;--card-b:#CBE8F4;--card-line:#A9D6E8}
+.result[data-scene="sea"] h3,.result[data-scene="sea"] h4,.result[data-scene="sea"] .source strong{color:#1A5A73}
+.result[data-scene="sea"] .tag{background:#D4EBF5;color:#1A5A73}
+.result[data-scene="mountain"]{--card-a:#EEF7F0;--card-b:#D6EBDA;--card-line:#BBDCC4}
+.result[data-scene="mountain"] h3,.result[data-scene="mountain"] h4,.result[data-scene="mountain"] .source strong{color:#2B6B4A}
+.result[data-scene="mountain"] .tag{background:#D7ECDC;color:#2B6B4A}
+.result[data-scene="snow"]{--card-a:#F4F8FC;--card-b:#E1ECF6;--card-line:#CCDFEE}
+.result[data-scene="snow"] h3,.result[data-scene="snow"] h4,.result[data-scene="snow"] .source strong{color:#35506B}
+.result[data-scene="snow"] .tag{background:#DCE9F5;color:#35506B}
+.result[data-scene="galaxy"]{--card-a:#101a33;--card-b:#241a4a;--card-line:#3a3566;--detail:#C6C4E6;color:#E6E2F7}
+.result[data-scene="galaxy"] h3,.result[data-scene="galaxy"] h4,.result[data-scene="galaxy"] .source strong{color:#DCD6FF}
+.result[data-scene="galaxy"] .tag{background:#3a3566;color:#DCD6FF}
+.result[data-scene="galaxy"] .source{border-top-color:#3a3566}
+.result[data-scene="forest"]{--card-a:#F0F7EC;--card-b:#DCEED6;--card-line:#C3DFBB}
+.result[data-scene="forest"] h3,.result[data-scene="forest"] h4,.result[data-scene="forest"] .source strong{color:#2E6B3C}
+.result[data-scene="forest"] .tag{background:#D6EBCD;color:#2E6B3C}
+.result[data-scene="blossom"]{--card-a:#FFF6F8;--card-b:#FBE1EA;--card-line:#F3CBD9}
+.result[data-scene="blossom"] h3,.result[data-scene="blossom"] h4,.result[data-scene="blossom"] .source strong{color:#A83A63}
+.result[data-scene="blossom"] .tag{background:#F8D6E2;color:#A83A63}
+.result[data-scene="aurora"]{--card-a:#0f2430;--card-b:#153a44;--card-line:#2a5a5f;--detail:#BEE2DA;color:#DCF3EC}
+.result[data-scene="aurora"] h3,.result[data-scene="aurora"] h4,.result[data-scene="aurora"] .source strong{color:#C9F5E4}
+.result[data-scene="aurora"] .tag{background:#2a5a5f;color:#C9F5E4}
+.result[data-scene="aurora"] .source{border-top-color:#2a5a5f}
+
+/* 场景装饰层 */
+.scene-deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.fw{position:absolute;font-size:22px;animation:fwBurst var(--dur,2.6s) ease-out var(--delay,0s) infinite}
+@keyframes fwBurst{0%{opacity:0;transform:scale(.2) rotate(0)}25%{opacity:1;transform:scale(1.15) rotate(12deg)}60%{opacity:.85;transform:scale(1) rotate(25deg)}100%{opacity:0;transform:scale(1.3) rotate(40deg)}}
+.wave{position:absolute;left:-12%;width:124%;height:46px;bottom:-8px;border-radius:50% 50% 0 0/100% 100% 0 0;animation:waveSway 6s ease-in-out infinite alternate}
+.wave.a{background:rgba(120,190,220,.30);bottom:-6px}
+.wave.b{background:rgba(90,165,205,.22);height:60px;bottom:-16px;animation-duration:8s;animation-direction:alternate-reverse}
+@keyframes waveSway{from{transform:translateX(-14px) translateY(0)}to{transform:translateX(14px) translateY(-6px)}}
+.mtn{position:absolute;bottom:-6px;width:0;height:0;border-left:var(--w) solid transparent;border-right:var(--w) solid transparent;border-bottom:var(--h) solid var(--mc);opacity:.32}
+.snowflake{position:absolute;top:-12%;color:#8FB6D6;font-size:var(--s,14px);animation:snowFall var(--dur,6s) linear var(--delay,0s) infinite}
+@keyframes snowFall{0%{opacity:0;transform:translateY(-10px) rotate(0)}12%{opacity:.95}100%{opacity:0;transform:translateY(340px) rotate(200deg)}}
+.star{position:absolute;width:var(--s,3px);height:var(--s,3px);border-radius:50%;background:#FFF;animation:twinkle var(--dur,2.4s) ease-in-out var(--delay,0s) infinite}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.35)}}
+.shooting{position:absolute;width:110px;height:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#FFF);transform:rotate(-35deg);opacity:0;animation:shoot var(--dur,7s) linear var(--delay,0s) infinite}
+@keyframes shoot{0%,72%{opacity:0;translate:0 0}78%{opacity:.95}96%{opacity:0;translate:260px -180px}100%{opacity:0}}
+.tree{position:absolute;bottom:-6px;width:0;height:0;border-left:var(--w) solid transparent;border-right:var(--w) solid transparent;border-bottom:var(--h) solid var(--mc);opacity:.28}
+.sunbeam{position:absolute;top:-30%;width:120px;height:180%;background:linear-gradient(180deg,rgba(255,255,220,.28),transparent);transform:rotate(18deg);filter:blur(6px);animation:glowPulse 4s ease-in-out infinite alternate}
+.petal{position:absolute;top:-10%;color:#E8849F;font-size:var(--s,14px);animation:petalFall var(--dur,7s) linear var(--delay,0s) infinite}
+@keyframes petalFall{0%{opacity:0;transform:translate(0,-10px) rotate(0)}10%{opacity:.95}100%{opacity:0;transform:translate(70px,340px) rotate(320deg)}}
+.aurora-band{position:absolute;left:-30%;width:160%;height:140px;top:-20px;background:linear-gradient(90deg,transparent,rgba(120,240,190,.35),rgba(120,180,255,.28),transparent);border-radius:50%;filter:blur(16px);animation:auroraSway 7s ease-in-out infinite alternate}
+@keyframes auroraSway{from{transform:translateX(-40px) skewX(-8deg) scaleY(.85);opacity:.55}to{transform:translateX(40px) skewX(8deg) scaleY(1.15);opacity:.9}}
+
+/* 揭晓动效：三种随机出现方式 */
+@keyframes revealRise{0%{opacity:0;transform:translateY(18px) scale(.97)}100%{opacity:1;transform:none}}
+@keyframes revealFlip{0%{opacity:0;transform:perspective(700px) rotateX(-18deg) scale(.96);transform-origin:top center}100%{opacity:1;transform:none}}
+@keyframes revealBloom{0%{opacity:0;transform:scale(.9);filter:blur(6px)}100%{opacity:1;transform:none;filter:blur(0)}}
+.reveal-rise{animation:revealRise .5s cubic-bezier(.2,.9,.3,1) both}
+.reveal-flip{animation:revealFlip .55s cubic-bezier(.2,.9,.3,1) both}
+.reveal-bloom{animation:revealBloom .55s ease both}
+
+/* 灵动漂浮光点 */
+.spark-field{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.spark{position:absolute;bottom:-8px;width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:0;animation:sparkFloat var(--dur,3s) linear var(--delay,0s) infinite}
+@keyframes sparkFloat{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:.85}80%{opacity:.5}100%{opacity:0;transform:translateY(-220px) scale(1.1)}}
+.gift-halo{position:absolute;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,rgba(214,168,75,.35),transparent 68%);animation:glowPulse 1.6s ease-in-out infinite alternate;z-index:-1}
+@keyframes glowPulse{from{transform:scale(.85);opacity:.55}to{transform:scale(1.2);opacity:1}}
+@media(prefers-reduced-motion:reduce){.spark,.gift-halo{animation:none}.reveal-rise,.reveal-flip,.reveal-bloom{animation:none}.fw,.wave,.mtn,.snowflake,.star,.shooting,.tree,.sunbeam,.petal,.aurora-band{animation:none}}
+.empty{padding:34px 15px;text-align:center;color:var(--muted);border:1px dashed #D9C9C1;border-radius:16px;margin-top:18px}
+.timer-panel{display:flex;flex-direction:column;gap:8px}
+.timer-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.timer-card{min-width:0;padding:16px 13px 12px;border:1px solid var(--line);border-radius:17px;text-align:center;background:#FCFAF7}
+.thinking-card{background:linear-gradient(160deg,#FFF9ED,#FCFAF7)}
+.speech-card{background:linear-gradient(160deg,#F0F6F9,#FCFAF7)}
+.timer-label{font-size:15px;font-weight:800;color:var(--maroon-dark)}
+.timer-caption{font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:700;margin-top:3px}
+.clock{font-size:clamp(42px,5vw,62px);font-weight:800;letter-spacing:1px;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.2;margin:12px 0}
+.clock.warning{color:#B14B36}
+.progress{height:8px;background:#EEE8E2;border-radius:99px;overflow:hidden;width:100%;margin:7px 0 10px}
+.bar{height:100%;width:100%;background:linear-gradient(90deg,var(--navy),#2783A5);border-radius:99px;transition:width .2s linear}
+.think-bar{background:linear-gradient(90deg,#C18A32,#E4BD69)}
+.speech-bar{background:linear-gradient(90deg,var(--navy),#2783A5)}
+.status{font-size:12px;color:var(--muted);min-height:18px;margin-bottom:10px}
+.timer-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.timer-controls button{padding:10px 3px;font-size:12px}
+.timer-note{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+
+.footer{text-align:center;color:#827A76;font-size:12px;margin-top:24px}
+.toast{position:fixed;left:50%;bottom:25px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#33262A;color:white;padding:12px 20px;border-radius:99px;box-shadow:0 8px 25px #0002;transition:.25s;font-weight:700}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:600px){.timer-pair{grid-template-columns:1fr}.clock{font-size:58px}.page{padding:16px 13px 35px}.hero{padding:28px 22px}.number-grid{grid-template-columns:repeat(4,1fr)}.panel,.guide-panel{padding:19px}}
+@media print{body{background:white}.hero{box-shadow:none}.primary,.secondary{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="bg-float" aria-hidden="true">
+  <span class="bg-orb" style="width:180px;height:180px;left:4%;top:10%;background:#D6A84B;--dx:70px;--dy:60px;--dur:20s"></span>
+  <span class="bg-orb" style="width:140px;height:140px;right:6%;top:18%;background:#004165;--dx:-80px;--dy:70px;--dur:24s;--delay:2s"></span>
+  <span class="bg-orb" style="width:120px;height:120px;left:48%;top:52%;background:#772432;--dx:60px;--dy:-70px;--dur:22s;--delay:4s"></span>
+  <span class="bg-orb" style="width:100px;height:100px;right:24%;bottom:8%;background:#3A7D6C;--dx:-60px;--dy:-60px;--dur:19s;--delay:1s"></span>
+  <span class="bg-orb" style="width:90px;height:90px;left:12%;bottom:14%;background:#6C4E8C;--dx:70px;--dy:-50px;--dur:26s;--delay:3s"></span>
+</div>
+<main class="page">
+  <header class="hero">
+    <div class="kicker">Toastmasters · Table Topics</div>
+    <h1>AI 于爱</h1>
+    <div class="subtitle">在智能时代，重新思考爱与生活</div>
+    <div class="hero-meta">
+      <span class="pill">8 位演讲者</span><span class="pill">每人 2 分 30 秒</span>
+    </div>
+  </header>
+
+  <section class="layout">
+    <aside class="guide-panel">
+      <span class="guide-chip">即兴演讲小抄</span>
+      <h2>什么是即兴演讲？</h2>
+      <p>即兴演讲不是毫无准备地随便说，而是在短时间内理解题目、组织想法，并清楚表达。重点不是说得多完美，而是有观点、有例子、有自己的思考。</p>
+      <div style="height:1px;background:var(--line);margin:15px 0"></div>
+      <h2>常用表达结构 — 观音举花</h2>
+      <p>「观音举花」是即兴演讲的谐音口诀：<strong style="color:var(--maroon)">观</strong>点 → 原因（<strong style="color:var(--maroon)">音</strong>） → <strong style="color:var(--maroon)">举</strong>例 → 升<strong style="color:var(--maroon)">华</strong>。2 分钟演讲就用它来组织内容。</p>
+      <div class="guanyin-figure">
+        <svg viewBox="0 0 320 250" role="img" aria-label="观音举花示意图：观（观点）、音（原因）、举（举例）、华（升华）">
+          <defs>
+            <radialGradient id="halo" cx="50%" cy="42%" r="60%">
+              <stop offset="0%" stop-color="#FBF0D6" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#FBF0D6" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="160" cy="92" r="78" fill="url(#halo)"/>
+          <circle cx="160" cy="88" r="60" fill="none" stroke="#D6A84B" stroke-width="1" opacity="0.7"/>
+          <path d="M160 20 A68 68 0 0 1 228 88" fill="none" stroke="#D6A84B" stroke-width="1" stroke-dasharray="2 5" opacity="0.6"/>
+          <!-- lotus the figure holds -->
+          <g transform="translate(232 60)">
+            <path d="M0 14 C-13 6 -15 -8 0 -18 C15 -8 13 6 0 14Z" fill="#F6D9DF" stroke="#B96B7B" stroke-width="1"/>
+            <path d="M0 14 C-20 4 -24 -10 -12 -16 C-9 -4 -6 6 0 14Z" fill="#F7E4E8" stroke="#B96B7B" stroke-width="1"/>
+            <path d="M0 14 C20 4 24 -10 12 -16 C9 -4 6 6 0 14Z" fill="#F7E4E8" stroke="#B96B7B" stroke-width="1"/>
+            <path d="M0 6 L0 24" stroke="#8FA97A" stroke-width="1.6"/>
+          </g>
+          <!-- raised arm -->
+          <path d="M182 118 Q214 96 228 68" fill="none" stroke="#8A5A64" stroke-width="7" stroke-linecap="round"/>
+          <!-- robe -->
+          <path d="M112 178 Q118 118 160 108 Q202 118 208 178 Z" fill="#FFFDF9" stroke="#772432" stroke-width="1.6"/>
+          <path d="M140 116 Q160 140 180 116" fill="none" stroke="#D6A84B" stroke-width="1.4"/>
+          <path d="M160 140 L160 176 M132 150 Q160 168 188 150" fill="none" stroke="#E4D8CF" stroke-width="1"/>
+          <!-- neck + face -->
+          <rect x="153" y="98" width="14" height="14" fill="#FFF3E8"/>
+          <ellipse cx="160" cy="80" rx="21" ry="25" fill="#FFF6EC" stroke="#772432" stroke-width="1.6"/>
+          <!-- crown -->
+          <path d="M138 62 Q160 36 182 62 L178 66 Q160 50 142 66 Z" fill="#F3DCA6" stroke="#B98A32" stroke-width="1.2"/>
+          <circle cx="160" cy="50" r="3" fill="#D6A84B"/>
+          <!-- face details -->
+          <path d="M149 78 q5 -4 10 0 M161 78 q5 -4 10 0" fill="none" stroke="#5C5460" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M156 92 q4 3 8 0" fill="none" stroke="#B96B7B" stroke-width="1.1" stroke-linecap="round"/>
+          <circle cx="132" cy="86" r="4" fill="#F7E4E8" opacity="0.9"/><circle cx="188" cy="86" r="4" fill="#F7E4E8" opacity="0.9"/>
+          <!-- base label -->
+          <text x="160" y="214" text-anchor="middle" font-size="13" font-weight="700" fill="#772432">观 · 音 · 举 · 花</text>
+          <text x="160" y="234" text-anchor="middle" font-size="11" fill="#77717A">提出观点 → 阐述原因 → 举例说明 → 升华主题</text>
+        </svg>
+        <div class="guanyin-caption">观世音菩萨手举莲花 · 用谐音记住四步结构</div>
+      </div>
+      <div class="structure">
+        <div class="step"><div class="step-no">1</div><div><strong>亮出观点｜约 15 秒</strong><span>先直接回答题目：我认为……</span></div></div>
+        <div class="step"><div class="step-no">2</div><div><strong>解释理由｜约 25 秒</strong><span>说清楚为什么这样想，可以给出一到两个理由。</span></div></div>
+        <div class="step"><div class="step-no">3</div><div><strong>举例说明｜约 65 秒</strong><span>讲一个亲身经历、身边故事或具体场景，让观点更有说服力。</span></div></div>
+        <div class="step"><div class="step-no">4</div><div><strong>回扣题目｜约 15 秒</strong><span>总结你的发现，给听众留下一句值得记住的话。</span></div></div>
+      </div>
+      <div class="formula"><strong>记忆口诀：</strong>观点先行 → 理由支撑 → 故事落地 → 金句收尾。<br>不必追求面面俱到，讲透一个想法就很好。</div>
+    </aside>
+    <section class="panel">
+      <h2>即兴演讲抽题</h2>
+      <div class="drawrow">
+        <button class="primary" id="drawBtn">✨ 开始你的即兴</button>
+        <button class="secondary" id="clearBtn">重置抽题记录</button>
+      </div>
+      <div class="number-grid" id="numberGrid"></div>
+      <div id="result" class="empty">惊喜题目正在等待你<br>点击「开始你的即兴」开启盲盒</div>
+    </section>
+    <aside class="panel timer-panel">
+      <h2 style="align-self:flex-start">演讲倒计时</h2>
+      <div class="timer-pair">
+        <section class="timer-card thinking-card">
+          <div class="timer-label">🧠 思考时间</div>
+          <div class="timer-caption">THINKING</div>
+          <div class="clock" id="thinkClock" aria-live="off">00:30</div>
+          <div class="progress"><div class="bar think-bar" id="thinkBar"></div></div>
+          <div class="status" id="thinkStatus" aria-live="polite">准备思考</div>
+          <div class="timer-controls">
+            <button class="primary" id="thinkStart">▶ 开始</button>
+            <button class="secondary" id="thinkPause" disabled>Ⅱ 暂停</button>
+            <button class="secondary" id="thinkReset">↻ 重置</button>
+          </div>
+          <p class="timer-note">30 秒用于审题、确定观点、构思例子。</p>
+        </section>
+        <section class="timer-card speech-card">
+          <div class="timer-label">🎤 演讲时间</div>
+          <div class="timer-caption">SPEECH</div>
+          <div class="clock" id="speechClock" aria-live="off">02:00</div>
+          <div class="progress"><div class="bar speech-bar" id="speechBar"></div></div>
+          <div class="status" id="speechStatus" aria-live="polite">准备演讲</div>
+          <div class="timer-controls">
+            <button class="primary" id="speechStart">▶ 开始</button>
+            <button class="secondary" id="speechPause" disabled>Ⅱ 暂停</button>
+            <button class="secondary" id="speechReset">↻ 重置</button>
+          </div>
+          <p class="timer-note">2 分钟用于表达观点、讲述例子、总结收尾。</p>
+        </section>
+      </div>
+    </aside>
+  </section>
+  <div class="footer">AI 于爱 · 让技术更智能，也让生活更有温度</div>
+</main>
+<div class="toast" id="toast">时间到！</div>
+
+<script>
+const topics = [
+ {group:"亲密关系 · 书籍灵感",kind:"BOOK",title:"面对爱情，AI 理智地帮你分析出了答案，你会听 AI 的吗？",points:["爱情里，理性和心动，哪个更值得相信？","AI 给出的「最优解」，就一定适合你的感情吗？","当它真的说对了，你会在关键时刻听它的吗？"],source:"《爱在奇点临近时》— 吴冠军",detail:"华东师范大学吴冠军教授作品，结合哲学与流行文化拆解算法时代的爱：真正的爱不是数据筛选出的适配，而是超越程序的精神共鸣。"},
+ {group:"亲密关系 · 书籍灵感",kind:"BOOK",title:"如果你的伴侣总是低头看手机，你认为这是一个技术问题，还是感情问题？",points:["为什么我们越来越容易被屏幕吸引？","亲密关系中，陪伴和关注有多重要？","你如何理解高质量的相处？"],source:"《重拾交谈》— 雪莉·特克尔（陈盟 译）",detail:"讨论数字技术如何改变人与人之间的对话，以及面对面交谈的重要性。"},
+ {group:"亲密关系 · 书籍灵感",kind:"BOOK",title:"如果 AI 比你的伴侣更懂你，你还愿意花时间经营一段不完美的感情吗？",points:["我们期待伴侣满足自己哪些需求？","真实关系中的分歧是否有存在的价值？","理解一个人和迎合一个人有什么区别？"],source:"《关系5.0：人机共生的情感革命》— 伊利亚金·奇斯列夫（孙涵晓 译）",detail:"《单身社会》作者的新作，从社会学、神经科学与伦理学视角，探讨技术如何改变陪伴、信任、爱情与人际关系。"},
+ {group:"亲密关系 · 书籍灵感",kind:"BOOK",title:"当 AI 能写出比你更动人的情话，爱情还需要你亲口表达吗？",points:["一句 AI 写的情话，和一句笨拙的真心话，你会选哪句？","如果表达可以外包，感情里还剩下什么是「你的」？","心动是因为话语本身，还是因为说话的那个人？"],source:"《当AI说爱你》— 周壹",detail:"国内聚焦 AI 情感交互的通俗社科读物（2026 年新书），剖析人机情感边界、算法陪伴与孤独依恋，追问「被回应」和「被一个人放在心上」的距离。"},
+ {group:"AI 与生活 · 社会议题",kind:"HOT",title:"当越来越多的人选择 AI 作为情绪陪伴，我们是在缓解孤独，还是在逃避真实关系？",points:["为什么人们更愿意向 AI 倾诉？","AI 的陪伴能否替代朋友的陪伴？","科技应该如何帮助人建立真实连接？"],source:"近期社会讨论：AI 陪伴、情绪支持与现实社交",detail:"可结合近期关于 AI 聊天机器人、数字陪伴和孤独感的公共讨论。"},
+ {group:"AI 与生活 · 社会议题",kind:"HOT",title:"当 AI 几乎能回答我们所有问题时，我们还需要演讲吗？如果演讲的意义不只是传递答案，而是激发思考、促进行动、带来改变，那么 AI 能替代演讲者吗？",points:["如果答案已经触手可及，演讲还有什么价值？","演讲除了传递信息，还能如何激发共鸣、推动行动？","AI 可以生成内容，但能否替代人与人之间真实的表达、感染和连接？"],source:"AI 时代的表达价值与人际沟通讨论",detail:"可以从演讲的目的切入：答案不等于行动，信息传递也不等于影响力。思考人与人面对面表达的价值。"},
+ {group:"AI 与生活 · 社会议题",kind:"HOT",title:"当你可以把所有心事告诉 AI，你还愿意向身边的人敞开心扉吗？",points:["向 AI 倾诉和向朋友倾诉有什么不同？","真实关系中，信任应该如何建立？","便利和隐私发生冲突时，我们该如何选择？"],source:"近期社会讨论：AI 聊天记录、个人隐私与数据保护",detail:"可结合 AI 产品隐私政策、聊天数据保护和用户信任等公共议题。"},
+ {group:"AI 与生活 · 社会议题",kind:"HOT",title:"来，伟大的 AGI 时代，聊聊爱情",points:["当机器越来越聪明，爱情里什么是它永远算不透、替不了的？","AGI 时代，我们更需要爱，还是更不需要爱？","如果一切都能被预测，你还愿意相信一次不确定的心动吗？"],source:"近期热点：AGI（通用人工智能）与人类情感、亲密关系的公共讨论",detail:"可作为压轴题，把「AI 与爱」推向未来视角：技术越强大，人越要回答——我们为什么还需要彼此相爱。"}
+];
+let selected=-1, used=new Set();
+const grid=document.getElementById('numberGrid'), result=document.getElementById('result');
+function renderGrid(){
+ grid.innerHTML='';
+ topics.forEach((t,i)=>{
+  const b=document.createElement('button'); b.className='num'+(selected===i?' active':'')+(used.has(i)&&selected!==i?' used':'');
+  b.textContent=String(i+1).padStart(2,'0'); b.title=t.group;
+  b.addEventListener('click',()=>selectTopic(i)); grid.appendChild(b);
+ });
+}
+// 8 个场景与 8 道题一一对应，保证每题场景都不同；出现动效仍随机。
+const scenes=['fireworks','sea','mountain','snow','galaxy','forest','blossom','aurora'];
+const sceneNames={fireworks:'🎆 烟花绽放',sea:'🌊 海边',mountain:'⛰️ 高山',snow:'🏔️ 雪山',galaxy:'🌌 星空',forest:'🌲 森林',blossom:'🌸 花海',aurora:'🌠 极光'};
+const revealClassNames=['reveal-rise','reveal-flip','reveal-bloom'];
+function sceneDeco(scene){
+ let h='<div class="scene-deco">';
+ if(scene==='fireworks'){
+  const em=['🎆','🎇','✨','🌟','💫'];
+  for(let k=0;k<8;k++){
+   const x=(5+Math.random()*88).toFixed(1),y=(6+Math.random()*66).toFixed(1),dur=(2+Math.random()*2).toFixed(2),delay=(Math.random()*2.4).toFixed(2);
+   h+='<span class="fw" style="left:'+x+'%;top:'+y+'%;--dur:'+dur+'s;--delay:'+delay+'s">'+em[k%em.length]+'</span>';
+  }
+ } else if(scene==='sea'){
+  h+='<div class="wave b"></div><div class="wave a"></div>';
+  const em=['🌊','⛵','🐚','🕊️'];
+  for(let k=0;k<4;k++){
+   const x=(8+Math.random()*80).toFixed(1),y=(10+Math.random()*50).toFixed(1),dur=(3+Math.random()*2).toFixed(2),delay=(Math.random()*2).toFixed(2);
+   h+='<span class="fw" style="left:'+x+'%;top:'+y+'%;--dur:'+dur+'s;--delay:'+delay+'s">'+em[k]+'</span>';
+  }
+ } else if(scene==='mountain'){
+  h+='<div class="mtn" style="--w:150px;--h:110px;--mc:#79B493;left:-14px"></div><div class="mtn" style="--w:200px;--h:150px;--mc:#5FA582;left:24%"></div><div class="mtn" style="--w:150px;--h:105px;--mc:#8CC2A4;right:-14px"></div>';
+  const em=['☁️','🌲','⛰️'];
+  for(let k=0;k<3;k++){
+   const x=(10+Math.random()*72).toFixed(1),y=(8+Math.random()*26).toFixed(1),dur=(4+Math.random()*2).toFixed(2),delay=(Math.random()*2).toFixed(2);
+   h+='<span class="fw" style="left:'+x+'%;top:'+y+'%;--dur:'+dur+'s;--delay:'+delay+'s">'+em[k]+'</span>';
+  }
+ } else if(scene==='snow'){
+  for(let k=0;k<14;k++){
+   const x=(3+Math.random()*94).toFixed(1),s=(10+Math.random()*11).toFixed(0),dur=(4+Math.random()*4).toFixed(2),delay=(Math.random()*5).toFixed(2);
+   h+='<span class="snowflake" style="left:'+x+'%;--s:'+s+'px;--dur:'+dur+'s;--delay:'+delay+'s">❄</span>';
+  }
+  h+='<span class="fw" style="left:9%;top:24%;--dur:6s">🏔️</span><span class="fw" style="right:9%;top:30%;--dur:7s;--delay:1s">🏔️</span>';
+ } else if(scene==='galaxy'){
+  for(let k=0;k<24;k++){
+   const x=(2+Math.random()*96).toFixed(1),y=(4+Math.random()*88).toFixed(1),s=(2+Math.random()*3).toFixed(1),dur=(1.4+Math.random()*2.4).toFixed(2),delay=(Math.random()*3).toFixed(2);
+   h+='<span class="star" style="left:'+x+'%;top:'+y+'%;--s:'+s+'px;--dur:'+dur+'s;--delay:'+delay+'s"></span>';
+  }
+  h+='<span class="shooting" style="left:18%;top:32%;--dur:8s;--delay:1s"></span><span class="shooting" style="left:48%;top:18%;--dur:9s;--delay:5s"></span>';
+  h+='<span class="fw" style="left:10%;top:70%;--dur:5s">🌙</span><span class="fw" style="right:12%;top:64%;--dur:6s;--delay:1s">✨</span>';
+ } else if(scene==='forest'){
+  h+='<div class="sunbeam" style="left:18%"></div><div class="sunbeam" style="left:62%;animation-delay:1.6s"></div>';
+  h+='<div class="tree" style="--w:60px;--h:90px;--mc:#4E8F5C;left:-8px"></div><div class="tree" style="--w:80px;--h:120px;--mc:#3C7A4B;left:16%"></div><div class="tree" style="--w:70px;--h:100px;--mc:#579B62;right:6%"></div><div class="tree" style="--w:56px;--h:82px;--mc:#3C7A4B;right:-10px"></div>';
+  const em=['🌲','🌳','🍃','🦋'];
+  for(let k=0;k<5;k++){
+   const x=(12+Math.random()*74).toFixed(1),y=(8+Math.random()*46).toFixed(1),dur=(4+Math.random()*2).toFixed(2),delay=(Math.random()*2).toFixed(2);
+   h+='<span class="fw" style="left:'+x+'%;top:'+y+'%;--dur:'+dur+'s;--delay:'+delay+'s">'+em[k%em.length]+'</span>';
+  }
+ } else if(scene==='blossom'){
+  for(let k=0;k<16;k++){
+   const x=(2+Math.random()*92).toFixed(1),s=(10+Math.random()*10).toFixed(0),dur=(5+Math.random()*4).toFixed(2),delay=(Math.random()*6).toFixed(2);
+   h+='<span class="petal" style="left:'+x+'%;--s:'+s+'px;--dur:'+dur+'s;--delay:'+delay+'s">'+(k%3===0?'❀':'🌸')+'</span>';
+  }
+  h+='<span class="fw" style="left:8%;top:16%;--dur:5s">🌷</span><span class="fw" style="right:10%;top:22%;--dur:6s;--delay:1s">🌺</span>';
+ } else {
+  h+='<div class="aurora-band"></div><div class="aurora-band" style="top:60px;animation-delay:2.4s;filter:blur(20px);opacity:.7"></div>';
+  for(let k=0;k<14;k++){
+   const x=(2+Math.random()*96).toFixed(1),y=(30+Math.random()*62).toFixed(1),s=(2+Math.random()*2).toFixed(1),dur=(1.6+Math.random()*2).toFixed(2),delay=(Math.random()*3).toFixed(2);
+   h+='<span class="star" style="left:'+x+'%;top:'+y+'%;--s:'+s+'px;--dur:'+dur+'s;--delay:'+delay+'s"></span>';
+  }
+  h+='<span class="fw" style="left:10%;top:12%;--dur:6s">⭐</span><span class="fw" style="right:12%;top:18%;--dur:7s;--delay:1.5s">🌠</span>';
+ }
+ return h+'</div>';
+}
+function selectTopic(i){
+ selected=i; used.add(i); renderGrid();
+ const t=topics[i];
+ const scene=scenes[i % scenes.length];
+ const reveal=revealClassNames[Math.floor(Math.random()*revealClassNames.length)];
+ result.setAttribute('data-scene',scene);
+ result.className='result '+reveal;
+ result.innerHTML=sceneDeco(scene);
+ const tag=document.createElement('span');tag.className='tag';tag.textContent=sceneNames[scene]+' · '+t.group;result.appendChild(tag);
+ const title=document.createElement('h3');title.textContent=t.title;result.appendChild(title);
+ const h=document.createElement('h4');h.textContent='建议思考方向';result.appendChild(h);
+ const ul=document.createElement('ul');t.points.forEach(p=>{const li=document.createElement('li');li.textContent=p;ul.appendChild(li)});result.appendChild(ul);
+ const source=document.createElement('div');source.className='source';
+ const strong=document.createElement('strong');strong.textContent='灵感来源：';source.appendChild(strong);
+ source.appendChild(document.createTextNode(t.source));
+ const detail=document.createElement('div');detail.style.color='var(--detail,var(--muted))';detail.style.marginTop='5px';detail.textContent=t.detail;source.appendChild(detail);result.appendChild(source);
+}
+const drawBtn=document.getElementById('drawBtn');
+let drawTimer=null, drawRunning=false, drawStopping=false, drawCandidate=-1, drawDelay=65;
+// 滚动期间循环跳动的俏皮关键词，涵盖爱情/友情/亲情、AI 与工具、书籍与主题。
+const rollingWords=[
+ {emoji:"🍶",text:"茅台",tone:0},
+ {emoji:"💗",text:"爱情",tone:1},
+ {emoji:"🤝",text:"友情",tone:2},
+ {emoji:"🏠",text:"亲情",tone:3},
+ {emoji:"🤖",text:"AI",tone:4},
+ {emoji:"💬",text:"ChatGPT",tone:5},
+ {emoji:"🛠️",text:"WorkBuddy",tone:6},
+ {emoji:"📖",text:"《爱的艺术》",tone:7},
+ {emoji:"📚",text:"《爱在奇点临近时》",tone:3},
+ {emoji:"📕",text:"《重拾交谈》",tone:1},
+ {emoji:"✨",text:"观点",tone:8},
+ {emoji:"🎁",text:"惊喜",tone:6}
+];
+let rollingWordIdx=0;
+// 洗牌：让每次滚动的关键词顺序都不同。
+function shuffle(arr){for(let k=arr.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[arr[k],arr[j]]=[arr[j],arr[k]]}return arr}
+const bubbleLines=["点我点我！","选我！✨","会是什么呢？","爱情还是 AI？","就是它了！","别眨眼～","惊喜在路上","猜猜看？","命运之选","揭晓倒计时"];
+function randBubbles(){const pool=shuffle(bubbleLines.slice());return [pool[0],pool[1],pool[2]]}
+function sparkField(){
+ let html='<div class="spark-field">';
+ for(let k=0;k<11;k++){
+  const left=(4+Math.random()*92).toFixed(1), size=(3+Math.random()*5).toFixed(1), dur=(2.2+Math.random()*2.6).toFixed(2), delay=(Math.random()*3).toFixed(2);
+  html+='<span class="spark" style="left:'+left+'%;width:'+size+'px;height:'+size+'px;--dur:'+dur+'s;animation-delay:'+delay+'s"></span>';
+ }
+ return html+'</div>';
+}
+function drawPool(){
+ let pool=topics.map((_,i)=>i).filter(i=>!used.has(i));
+ if(!pool.length){used.clear();pool=topics.map((_,i)=>i)}
+ return pool;
+}
+function showRollingTopic(i){
+ // 滚动期间不渲染题目文字，避免观众提前看到题目。
+ drawCandidate=i;result.removeAttribute('data-scene');result.className='result rolling';result.innerHTML='';
+ const w=rollingWords[rollingWordIdx % rollingWords.length];
+ rollingWordIdx++;
+ const b=randBubbles();
+ const stage=document.createElement('div');stage.className='rolling-stage';
+ stage.innerHTML=sparkField()+'<div class="rolling-orbit"></div><span class="rolling-bubble one">'+b[0]+'</span><span class="rolling-bubble two">'+b[1]+'</span><span class="rolling-bubble three">'+b[2]+'</span><div class="gift-halo"></div><div class="gift-box" aria-hidden="true">🎁</div><div class="rolling-word tone-'+w.tone+'"><span class="emoji">'+w.emoji+'</span>'+w.text+'</div>';
+ result.appendChild(stage);
+}
+function finishDraw(){
+ clearTimeout(drawTimer);drawTimer=null;drawRunning=false;drawStopping=false;
+ drawBtn.classList.remove('spinning');drawBtn.textContent='✨ 再抽一题';
+ selectTopic(drawCandidate);
+}
+function rollStep(){
+ const pool=drawPool();let options=pool.filter(i=>i!==drawCandidate);if(!options.length)options=pool;
+ showRollingTopic(options[Math.floor(Math.random()*options.length)]);
+ if(drawStopping){drawDelay=Math.min(520,drawDelay*1.42);if(drawDelay>=420){finishDraw();return;}}
+ drawTimer=setTimeout(rollStep,drawDelay);
+}
+drawBtn.addEventListener('click',()=>{
+ if(!drawRunning){drawRunning=true;drawStopping=false;drawDelay=65;drawCandidate=-1;rollingWordIdx=0;shuffle(rollingWords);drawBtn.classList.add('spinning');drawBtn.textContent='🎤 舞台交给你';rollStep();}
+ else if(!drawStopping){drawStopping=true;drawBtn.textContent='🎤 舞台交给你';}
+});
+document.getElementById('clearBtn').addEventListener('click',()=>{
+ clearTimeout(drawTimer);drawTimer=null;drawRunning=false;drawStopping=false;drawCandidate=-1;
+ drawBtn.classList.remove('spinning');drawBtn.textContent='✨ 开始你的即兴';
+ used.clear();selected=-1;renderGrid();result.className='empty';result.innerHTML='题目等待揭晓<br>点击「开始你的即兴」开启惊喜';
+});
+renderGrid();
+
+// Two fully independent countdowns: thinking (30s) and speech (2min).
+function createTimer(prefix, duration, doneMessage){
+  let remaining=duration, deadline=0, interval=null, running=false;
+  const clock=document.getElementById(prefix+'Clock');
+  const bar=document.getElementById(prefix+'Bar');
+  const status=document.getElementById(prefix+'Status');
+  const start=document.getElementById(prefix+'Start');
+  const pause=document.getElementById(prefix+'Pause');
+  const reset=document.getElementById(prefix+'Reset');
+  const total=duration;
+  function fmt(ms){
+    const sec=Math.ceil(ms/1000);
+    return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  }
+  function render(){
+    clock.textContent=fmt(remaining);
+    clock.classList.toggle('warning',remaining<=10000&&remaining>0);
+    bar.style.width=(remaining/total*100)+'%';
+    start.disabled=running||remaining<=0;
+    pause.disabled=!running;
+    status.textContent=remaining<=0?doneMessage:running?'正在计时…':remaining===total?'准备开始':'已暂停';
+    start.textContent=remaining<total&&remaining>0?'▶ 继续':'▶ 开始';
+  }
+  function finish(){
+    clearInterval(interval);interval=null;running=false;remaining=0;render();
+    const toast=document.getElementById('toast');
+    toast.textContent=doneMessage;toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),2600);
+    try{if('vibrate'in navigator)navigator.vibrate([180,100,180]);}catch(e){}
+  }
+  function tick(){
+    remaining=Math.max(0,deadline-Date.now());
+    if(remaining<=0){finish();return;}
+    render();
+  }
+  start.addEventListener('click',()=>{
+    if(running||remaining<=0)return;
+    running=true;deadline=Date.now()+remaining;
+    interval=setInterval(tick,150);render();
+  });
+  pause.addEventListener('click',()=>{
+    if(!running)return;
+    remaining=Math.max(0,deadline-Date.now());
+    clearInterval(interval);interval=null;running=false;render();
+  });
+  reset.addEventListener('click',()=>{
+    clearInterval(interval);interval=null;running=false;remaining=total;render();
+  });
+  render();
+}
+createTimer('think',30000,'🧠 思考时间结束！');
+createTimer('speech',120000,'🎉 演讲时间到！掌声送给演讲者！');
+</script>
+</body>
+</html>
